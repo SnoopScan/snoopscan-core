@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "snoopscan": {
+      "type": "http",
+      "url": "https://api.snoopscan.com/mcp-oauth"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "snoopscan",
+  "owner": {
+    "name": "SnoopScan",
+    "email": "support@snoopscan.com"
+  },
+  "metadata": {
+    "description": "SnoopScan for Claude Code: web scraping skills and the SnoopScan MCP server."
+  },
+  "plugins": [
+    {
+      "name": "snoopscan",
+      "source": "./plugins/snoopscan",
+      "description": "Scrape, crawl, map, search and extract the web as clean markdown or JSON, including pages that need JavaScript or block ordinary scrapers.",
+      "category": "development",
+      "homepage": "https://snoopscan.com/integrations/claude-code"
+    }
+  ]
+}

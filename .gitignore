@@ -1,0 +1,44 @@
+# Secrets and local config: nothing identifying belongs in the repo.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Lead exports are real people's contact details. They are the output of a
+# run, never source, and a repo is exactly the wrong place for them.
+exports/
+*.csv
+# Small trimmed listing fixtures are source and stay tracked.
+!engine/tests/fixtures/auctions/*.csv
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+licences.json
+
+# OS
+.DS_Store
+
+# Local agent/editor tooling — machine-specific, not project state
+/.claude/
+/CLAUDE.md
+/AGENTS.md
+
+# A local-only file read by maintainer tooling; never committed.
+docs/internal/publish-denylist.txt
+
+# Redis writes its save file wherever it was started; never commit one.
+dump.rdb

@@ -1,0 +1,27 @@
+{
+  "name": "snoopscan",
+  "description": "Scrape, crawl, map, search and extract the web as clean markdown or JSON, including pages that need JavaScript or block ordinary scrapers.",
+  "version": "1.0.0",
+  "author": {
+    "name": "SnoopScan",
+    "email": "support@snoopscan.com",
+    "url": "https://snoopscan.com"
+  },
+  "homepage": "https://snoopscan.com/integrations/claude-code",
+  "repository": "https://github.com/SnoopScan/snoopscan-core",
+  "license": "MIT",
+  "keywords": ["web scraping", "scraping", "crawler", "markdown", "mcp", "search", "extract"],
+  "skills": [
+    "./skills/snoopscan",
+    "./skills/snoopscan-scrape",
+    "./skills/snoopscan-crawl",
+    "./skills/snoopscan-map",
+    "./skills/snoopscan-search",
+    "./skills/snoopscan-extract",
+    "./skills/snoopscan-parse",
+    "./skills/snoopscan-products",
+    "./skills/snoopscan-posts",
+    "./skills/snoopscan-monitor",
+    "./skills/snoopscan-build"
+  ]
+}

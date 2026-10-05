@@ -1,0 +1,255 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # The licence gate runs on a schedule too, not only on change — a
+    # transitive dependency can relicense underneath us.
+    - cron: "17 4 * * 1"
+
+env:
+  PYTHONPATH: ${{ github.workspace }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v10.2.0
+      - run: uv venv --python 3.12
+      - run: uv pip install -e ".[dev]"
+      - run: .venv/bin/ruff check engine tools
+      - run: .venv/bin/ruff format --check engine tools
+
+  boundary:
+    # BLOCKING. The commercial protection is that the proprietary modules are
+    # never published; that only holds if the open core does not depend on
+    # them. A single module-scope import breaks the published package.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v10.2.0
+      - run: uv venv --python 3.12
+      - run: uv pip install -e ".[dev]"
+      - name: Enforce the open-core boundary
+        run: .venv/bin/python tools/check_split.py
+      - name: Check LICENSE-PROPRIETARY is not stale
+        run: .venv/bin/python tools/render_licence.py --check
+      - name: Prove the open core runs without the proprietary modules
+        # The paths come from engine/licensing.py, never a list typed here, so
+        # this step cannot drift from what is actually withheld.
+        run: |
+          .venv/bin/python - <<'EOF'
+          import shutil, pathlib
+          from engine.licensing import PROPRIETARY_PREFIXES
+          for rel in PROPRIETARY_PREFIXES:
+              p = pathlib.Path(rel)
+              if p.is_dir():
+                  shutil.rmtree(p)
+              elif p.exists():
+                  p.unlink()
+              print("removed", rel)
+          EOF
+          .venv/bin/python -c "from engine.api.app import app; from engine.mcp.server import mcp"
+
+  licence:
+    # BLOCKING, not advisory. A build that pulls a forbidden licence fails.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v10.2.0
+      - run: uv venv --python 3.12
+      - run: uv pip install -e ".[dev]"
+      - name: Generate licence inventory
+        run: .venv/bin/pip-licenses --format=json --with-urls > licences.json
+      - name: Enforce licence policy
+        run: .venv/bin/python tools/check_licences.py licences.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: licences
+          path: licences.json
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: scraping_engine
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+        ports: ["5432:5432"]
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s
+          --health-timeout 5s --health-retries 5
+        ports: ["6379:6379"]
+    env:
+      ENGINE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/scraping_engine
+      ENGINE_REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v10.2.0
+      - run: uv venv --python 3.12
+      - run: uv pip install -e ".[dev]"
+      # test_cli.py imports the installed SDK package, not sdk/python/ by path.
+      - run: uv pip install -e sdk/python --python .venv/bin/python
+      - name: Migrate
+        run: .venv/bin/alembic upgrade head
+      - name: Assert migration is reversible
+        run: |
+          .venv/bin/alembic downgrade base
+          .venv/bin/alembic upgrade head
+      - name: Tests
+        run: .venv/bin/pytest engine/tests -q --cov=engine/core --cov-report=term-missing
+
+      - name: Coverage floor on core
+        run: .venv/bin/pytest engine/tests -q --cov=engine/core --cov-fail-under=75
+
+  test-js-sdk:
+    # Unit tests only — no SNOOPSCAN_TEST_API_KEY here, so the live
+    # integration tests in tests/client.test.ts skip themselves. Same reason
+    # the Python SDK's own CI job never leaves localhost: a route change
+    # that breaks either client should fail here, not reach a publish.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/js
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: sdk/js/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # The other client SDKs. Same rule as the JS job: unit tests against a mocked
+  # HTTP server, never the live API, so a route change that breaks a client
+  # fails here and not after a publish. Each job also runs the SDK licence gate
+  # over what its package manager actually resolved (sdk/check_licences.py),
+  # which the Python-only licence job above cannot see.
+
+  test-php-sdk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/php
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: curl, json
+          tools: composer
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpunit
+      - run: python3 ../check_licences.py php
+
+  test-go-sdk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/go
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache-dependency-path: sdk/go/go.mod
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./... -race -count=1
+      - run: python3 ../check_licences.py go
+
+  test-ruby-sdk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/ruby
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+      - run: ruby -w -Ilib -Itest -e 'Dir["test/**/*_test.rb"].each { |f| require_relative f }'
+      - run: gem build snoopscan.gemspec
+      - run: python3 ../check_licences.py ruby
+
+  test-java-sdk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/java
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: sdk/java/pom.xml
+      - run: mvn -B verify
+      - run: python3 ../check_licences.py java
+
+  test-dotnet-sdk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/dotnet
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: dotnet test -c Release
+      - run: dotnet pack src/SnoopScan -c Release -o "$RUNNER_TEMP/nupkg"
+      - run: python3 ../check_licences.py dotnet
+
+  test-rust-sdk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/rust
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: python3 ../check_licences.py rust
+
+  test-elixir-sdk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/elixir
+    steps:
+      - uses: actions/checkout@v5
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27'
+          elixir-version: '1.17'
+      - run: mix deps.get
+      - run: mix format --check-formatted
+      - run: mix compile --warnings-as-errors
+      - run: mix test
+      - run: python3 ../check_licences.py elixir

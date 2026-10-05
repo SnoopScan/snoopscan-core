@@ -1,0 +1,7 @@
+# Build and test output
+/bin/
+/dist/
+*.test
+*.out
+coverage.*
+/vendor/

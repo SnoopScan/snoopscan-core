@@ -1,0 +1,56 @@
+{
+    "name": "snoopscan/snoopscan",
+    "description": "PHP client for SnoopScan, the web scraping API for AI agents: scrape, crawl, map, search, extract and monitor the web.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "snoopscan",
+        "web scraping",
+        "scraper",
+        "crawler",
+        "web crawler",
+        "scraping api",
+        "markdown",
+        "llm",
+        "ai agents",
+        "structured data",
+        "extraction",
+        "sdk"
+    ],
+    "homepage": "https://snoopscan.com",
+    "support": {
+        "docs": "https://snoopscan.com/docs",
+        "email": "support@snoopscan.com"
+    },
+    "authors": [
+        {
+            "name": "SnoopScan",
+            "email": "support@snoopscan.com",
+            "homepage": "https://snoopscan.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5 || ^11.0 || ^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "SnoopScan\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "SnoopScan\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

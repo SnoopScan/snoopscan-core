@@ -1,0 +1,8 @@
+/_build/
+/deps/
+/doc/
+/cover/
+*.ez
+snoopscan-*.tar
+erl_crash.dump
+/tmp/

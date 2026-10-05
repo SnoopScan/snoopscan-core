@@ -1,0 +1,39 @@
+# SearXNG settings for the local docker-compose stack: the first rung of the
+# search ladder behind /v1/search.
+#
+# Two settings below are why a public SearXNG instance will not work:
+#   search.formats   must include `json`, which almost no public instance enables
+#   server.limiter   the bot limiter that makes public instances refuse API use
+#
+# docker-compose.yml fills in the secret from the environment at start-up.
+use_default_settings: true
+
+general:
+  instance_name: "snoopscan-search"
+  donation_url: false
+  enable_metrics: false
+
+server:
+  port: 8888
+  bind_address: "0.0.0.0"
+  secret_key: "!SEARXNG_SECRET!"
+  limiter: false
+  public_instance: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  formats:
+    - html
+    - json
+
+outgoing:
+  request_timeout: 10.0
+  max_request_timeout: 20.0
+  pool_connections: 100
+  pool_maxsize: 20
+  # To send upstream queries through a proxy, add one here, e.g.
+  #   proxies:
+  #     all://:
+  #       - http://user:pass@proxy.example.com:8080

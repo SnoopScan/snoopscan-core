@@ -1,0 +1,40 @@
+Proprietary licence — NOT covered by the AGPL
+
+Copyright (c) 2026. All rights reserved.
+
+The modules listed below are proprietary. They are NOT licensed under the GNU
+Affero General Public License that covers the rest of this repository, and no
+permission is granted to use, copy, modify or distribute them.
+
+  engine/authority/                      domain metrics add-on
+  engine/core/proxy/                     proxy layer
+  engine/core/fetch/browser_pool.py      hosted fetch infrastructure
+  engine/core/fetch/traffic.py           hosted fetch infrastructure
+  engine/core/fetch/asset_rules.yaml     hosted fetch infrastructure
+  engine/core/fetch/asset_cache.py       hosted fetch infrastructure
+  engine/core/fetch/relay.py             hosted fetch infrastructure
+  engine/core/fetch/tier2_browser.py     hosted fetch infrastructure
+  engine/core/fetch/tier3_stealth.py     hosted fetch infrastructure
+  engine/core/fetch/tier3h_camoufox.py   hosted fetch infrastructure
+  engine/core/fetch/captcha_checkbox.py  hosted fetch infrastructure
+  engine/core/fetch/captcha_evidence.py  hosted fetch infrastructure
+  engine/knowledge/                      hosted fetch tuning data
+  engine/leadgen/                        lead tools
+  engine/leads/                          Find Leads
+  engine/core/auctions/                  domain marketplace data
+  engine/core/domain_archive/            domain report
+  engine/core/domain_report.py           domain report
+  engine/core/domain_history.py          domain report
+  engine/core/domain_site.py             domain report
+  engine/core/domain_signals.py          domain report
+  engine/core/domain_links.py            domain report
+  engine/api/routes/domain_report.py     domain report
+
+These are excluded from the public distribution. The authoritative list is
+engine/licensing.py, enforced in CI by tools/check_split.py: the open core must
+build, import and run with every file above absent.
+
+If you have received a copy of these files, you are not licensed to use them.
+
+This file is GENERATED from engine/licensing.py — run tools/render_licence.py
+after changing that list. Do not edit it by hand.

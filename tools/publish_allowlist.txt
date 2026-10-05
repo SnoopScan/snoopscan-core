@@ -1,0 +1,18 @@
+# Genuine cases tools/check_publish_ready.py accepts. One per line:
+#     <check> <path glob> <regex searched in the flagged text>
+# <check> is one of: dated, ip, path, alias, operator.
+# Say why on the line above each entry. Keep this list short: every entry is
+# a place the gate no longer looks.
+
+# The CDN edge ranges their operators publish, used to trust a forwarded
+# client address and to recognise a site's CDN.
+ip engine/api/client_ip.py .
+ip engine/core/domain_intel.py .
+# Special-purpose ranges the SSRF guard refuses (6to4 relay anycast, NAT64).
+ip engine/core/ssrf.py ^(192\.88\.99\.0|64:ff9b::)$
+# Well-known public addresses used as test inputs: example.com's, public
+# resolvers, CDN anycast, and the classic 1.2.3.4 / 5.6.7.8 stand-ins.
+ip engine/tests/test_*.py ^(93\.184\.216\.34|1\.2\.3\.4|5\.6\.7\.8|8\.8\.8\.8|9\.9\.9\.9|1\.1\.1\.1|104\.16\.1\.1|104\.21\.33\.10|192\.88\.99\.1|2606:4700::\w*|64:ff9b::[\w:]*)$
+
+# Release dates in the SDK changelogs are release metadata, not history.
+dated sdk/*/CHANGELOG.md ^## \d|\(\d{4}-\d\d-\d\d\):

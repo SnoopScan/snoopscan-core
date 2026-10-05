@@ -1,0 +1,1 @@
+{"description":"RDAP bootstrap file for Domain Name System registrations","publication":"2026-09-10T18:00:02Z","services":[[["com","net"],["https://rdap.verisign.com/com/v1/","https://rdap.verisign.com/net/v1/"]],[["info"],["https://rdap.identitydigital.services/rdap/"]],[["co"],["https://rdap.registry.co/co/"]]],"version":"1.0"}

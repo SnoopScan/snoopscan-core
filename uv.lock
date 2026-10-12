@@ -3318,7 +3318,7 @@ requires-dist = [
     { name = "respx", marker = "extra == 'dev'", specifier = ">=0.21" },
     { name = "rq", specifier = ">=1.16" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.7" },
-    { name = "selectolax", specifier = ">=0.3.21" },
+    { name = "selectolax", specifier = ">=0.3.21,<1.0" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0,<2.1" },
     { name = "structlog", specifier = ">=24.4" },
     { name = "tldextract", specifier = ">=5.1" },

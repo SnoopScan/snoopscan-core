@@ -83,6 +83,10 @@ ALLOWLIST: dict[str, str] = {
     # transitively (trafilatura -> courlan -> tld) and used entirely unmodified.
     # If a future release drops the MPL option, re-review.
     "tld": "MPL-1.1 elected under OR licensing; weak file-level copyleft, used unmodified.",
+    # hyperframe 6.1.0 (h2 -> httpx[http2]) ships the full MIT text in its
+    # License field, which the component split cannot parse. Reviewed 7 Dec
+    # 2026: plain MIT, (c) Cory Benfield.
+    "hyperframe": "MIT; full licence text in metadata, reviewed 7 Dec 2026.",
 }
 
 # Minimum versions required for a licence to be acceptable.

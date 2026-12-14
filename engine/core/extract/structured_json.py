@@ -213,8 +213,8 @@ def _list_of_text(values: list[Any]) -> list[str]:
         if isinstance(item, str) and item.strip():
             out.append(item.strip())
         elif isinstance(item, dict):
-            for field in ("name", "text", "headline"):
-                text = item.get(field)
+            for key in ("name", "text", "headline"):
+                text = item.get(key)
                 if isinstance(text, str) and text.strip():
                     out.append(text.strip())
                     break

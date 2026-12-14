@@ -359,6 +359,13 @@ async def test_cache_serves_a_repeat_scrape_without_refetching(crawl_job: Any) -
     assert len(fetcher.requested) == before, "a cache hit must not fetch"
 
 
+async def _clear_politeness(client: Any, domain: str) -> None:
+    """Every key the gate keeps for a domain, whatever its shape."""
+    keys = [k async for k in client.scan_iter(match=f"politeness:*{domain}*")]
+    if keys:
+        await client.delete(*keys)
+
+
 async def test_politeness_is_enforced_between_requests(crawl_job: Any) -> None:
     """The delay is enforced through Redis so it holds across every worker,
     not just within one process."""
@@ -371,9 +378,15 @@ async def test_politeness_is_enforced_between_requests(crawl_job: Any) -> None:
     # between tests, so asserting exact waits without clearing first passes
     # alone and fails in the suite — which is how this was found.
     client = await get_redis()
-    await client.delete(f"politeness:next:{domain}", f"politeness:slots:{domain}")
+    await _clear_politeness(client, domain)
 
+    import time
+
+    # Waits shrink by however long the test itself took between calls, which
+    # under a loaded suite can be hundreds of milliseconds. Bound each wait by
+    # the time actually elapsed since the first ticket, not by a fixed 100 ms.
     first = await gate.acquire(domain, delay_ms=1_000, max_concurrency=2)
+    started = time.monotonic()
     assert first.allowed
     await gate.release(domain)
 
@@ -384,12 +397,15 @@ async def test_politeness_is_enforced_between_requests(crawl_job: Any) -> None:
     second = await gate.acquire(domain, delay_ms=1_000, max_concurrency=2)
     assert second.allowed, "the second caller should be queued, not refused"
     assert second.wait_ms is not None
-    assert 900 <= second.wait_ms <= 1_000, "the per-domain delay was not enforced"
+    elapsed = int((time.monotonic() - started) * 1000) + 5
+    assert 1_000 - elapsed <= second.wait_ms <= 1_000, "the per-domain delay was not enforced"
 
     # A third waits two delays: the queue is ordered, not a scramble.
     third = await gate.acquire(domain, delay_ms=1_000, max_concurrency=2)
     assert third.allowed and third.wait_ms is not None
-    assert 1_900 <= third.wait_ms <= 2_000, "tickets must not collide"
+    elapsed = int((time.monotonic() - started) * 1000) + 5
+    assert 2_000 - elapsed <= third.wait_ms <= 2_000, "tickets must not collide"
+    assert third.wait_ms - second.wait_ms > 500, "tickets must not collide"
 
     # And a caller that cannot wait that long takes no ticket, so it does not
     # push the queue out for anyone behind it.
@@ -398,7 +414,7 @@ async def test_politeness_is_enforced_between_requests(crawl_job: Any) -> None:
     after = await gate.acquire(domain, delay_ms=1_000, max_concurrency=8)
     assert after.wait_ms is not None and after.wait_ms <= 3_000, "a refusal moved the queue"
 
-    await client.delete(f"politeness:next:{domain}", f"politeness:slots:{domain}")
+    await _clear_politeness(client, domain)
 
 
 async def test_concurrency_cap_holds_across_workers() -> None:
@@ -407,7 +423,7 @@ async def test_concurrency_cap_holds_across_workers() -> None:
     gate = PolitenessGate()
     domain = "concurrency.example.invalid"
     client = await get_redis()
-    await client.delete(f"politeness:next:{domain}", f"politeness:slots:{domain}")
+    await _clear_politeness(client, domain)
 
     # Two slots available, third caller is refused.
     a = await gate.acquire(domain, delay_ms=0, max_concurrency=2)
@@ -421,7 +437,7 @@ async def test_concurrency_cap_holds_across_workers() -> None:
 
     await gate.release(domain)
     await gate.release(domain)
-    await client.delete(f"politeness:next:{domain}", f"politeness:slots:{domain}")
+    await _clear_politeness(client, domain)
 
 
 async def test_release_never_drives_the_slot_counter_negative() -> None:

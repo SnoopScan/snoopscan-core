@@ -241,12 +241,14 @@ jobs:
         working-directory: sdk/rust
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      # A fixed compiler: a new stable release adds clippy lints, and with
+      # -D warnings that would fail a nightly run with no change here.
+      - uses: dtolnay/rust-toolchain@1.100.1
         with:
           components: rustfmt, clippy
       - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
       - run: python3 ../check_licences.py rust
 
   test-elixir-sdk:
